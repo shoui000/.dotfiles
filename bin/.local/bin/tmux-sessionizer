@@ -3,22 +3,29 @@
 
 CONFIG="${HOME}/.config/tmux-sessionizer/config"
 
+list_projects() {
+    if [[ -f "$CONFIG" ]]; then
+        while IFS= read -r line; do
+            [[ "$line" =~ ^\s*# ]] && continue
+            [[ -z "$line" ]] && continue
+            path="${line/#\~/$HOME}"
+            [[ ! -d "$path" ]] && continue
+            find "$path" -mindepth 1 -maxdepth 1 -type d
+        done < "$CONFIG"
+    else
+        find ~/Projetos -mindepth 1 -maxdepth 1 -type d
+    fi
+}
+
+if [[ "$1" == "-l" || "$1" == "--list" ]]; then
+    list_projects
+    exit 0
+fi
+
 if [[ $# -eq 1 ]]; then
     selected=$1
 else
-    if [[ -f "$CONFIG" ]]; then
-        selected=$(
-            while IFS= read -r line; do
-                [[ "$line" =~ ^\s*# ]] && continue
-                [[ -z "$line" ]] && continue
-                path="${line/#\~/$HOME}"
-                [[ ! -d "$path" ]] && continue
-                find "$path" -mindepth 1 -maxdepth 1 -type d
-            done < "$CONFIG" | fzf
-        )
-    else
-        selected=$(find ~/Projetos -mindepth 1 -maxdepth 1 -type d | fzf)
-    fi
+    selected=$(list_projects | fzf)
 fi
 
 if [[ -z $selected ]]; then

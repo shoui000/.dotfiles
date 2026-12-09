@@ -9,6 +9,7 @@ export VISUAL=nvim
 alias cls=clear
 alias vim=nvim
 alias gs="git status"
+alias pro="tmux-sessionizer --list"
 alias ssh="TERM=xterm-256color ssh"
 
 hh() {

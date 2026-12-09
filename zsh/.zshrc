@@ -110,3 +110,7 @@ PROMPT='%F{$VAGUE_FG}%~%f %(?.%F{$VAGUE_BLUE}.%F{$VAGUE_RED})>%f '
 
 # RPROMPT (Direita): Git Status
 RPROMPT='$(get_git_info)'
+
+
+# Added by Antigravity CLI installer
+export PATH="/home/ddeveza/.local/bin:$PATH"
