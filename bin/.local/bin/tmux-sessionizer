@@ -3,24 +3,41 @@
 
 CONFIG="${HOME}/.config/tmux-sessionizer/config"
 
-list_projects() {
+# Pastas listadas no config são "raízes". Uma raiz que está dentro de outra
+# (ex: ~/Projetos/erus dentro de ~/Projetos) é uma pasta de categoria, não um projeto.
+list_roots() {
     if [[ -f "$CONFIG" ]]; then
         while IFS= read -r line; do
             [[ "$line" =~ ^\s*# ]] && continue
             [[ -z "$line" ]] && continue
             path="${line/#\~/$HOME}"
-            [[ ! -d "$path" ]] && continue
-            find "$path" -mindepth 1 -maxdepth 1 -type d
+            path="${path%/}"
+            [[ -d "$path" ]] && echo "$path"
         done < "$CONFIG"
     else
-        find ~/Projetos -mindepth 1 -maxdepth 1 -type d
+        echo "$HOME/Projetos"
     fi
 }
 
-if [[ "$1" == "-l" || "$1" == "--list" ]]; then
-    list_projects
-    exit 0
-fi
+# Todas as subpastas diretas das raízes (projetos + categorias)
+list_all() {
+    list_roots | while IFS= read -r root; do
+        find "$root" -mindepth 1 -maxdepth 1 -type d
+    done
+}
+
+list_categories() {
+    grep -Fxf <(list_roots) <(list_all)
+}
+
+list_projects() {
+    grep -Fvxf <(list_roots) <(list_all)
+}
+
+case "$1" in
+    -l|--list)       list_projects;   exit 0 ;;
+    -c|--categories) list_categories; exit 0 ;;
+esac
 
 if [[ $# -eq 1 ]]; then
     selected=$1
