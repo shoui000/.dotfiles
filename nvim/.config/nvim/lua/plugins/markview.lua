@@ -1,9 +1,7 @@
 return {
 	"OXY2DEV/markview.nvim",
-	lazy = false,
-	ft = "markdown",
+	lazy = false, -- o próprio markview recomenda não fazer lazy-load
 	opts = {
-
 		preview = {
 			icon_provider = "internal",
 			modes = { "n", "i", "no", "c" },
@@ -12,14 +10,14 @@ return {
 
 		latex = {
 			enable = true,
-			blocks = { 
+			blocks = {
 				enable = true,
-				hl = "Normal"
+				hl = "Normal",
 			},
-			inline = { 
+			inline = {
 				enable = true,
-				hl = "Normal"
-			}
-		}
-	}
+				hl = "Normal",
+			},
+		},
+	},
 }

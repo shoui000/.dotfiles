@@ -1,27 +1,33 @@
 return {
-  'nvim-telescope/telescope.nvim',
-	version = '*',
-  dependencies = { 
-		'nvim-lua/plenary.nvim',
-		{ 'nvim-telescope/telescope-fzf-native.nvim', build = 'make' },
-		'BurntSushi/ripgrep',
+	"nvim-telescope/telescope.nvim",
+	version = "*",
+	cmd = "Telescope",
+	dependencies = {
+		"nvim-lua/plenary.nvim",
+		{ "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
 	},
-  config = function ()
-    local builtin = require('telescope.builtin')
-
-    require("telescope").setup({
-      defaults = {
-        file_ignore_patterns = {".git/", ".cache", "%.o", "%.a", "%.out", "%.class",
-        "%.pdf", "%.mkv", "%.mp4", "%.zip"}
-      }
-    })
-
-    vim.keymap.set('n', '<leader>pf', builtin.find_files, {})
-    vim.keymap.set('n', '<leader>pb', builtin.buffers, {})
-    vim.keymap.set('n', '<C-p>', builtin.git_files, {})
-    vim.keymap.set('n', '<leader>ps', function()
-      builtin.grep_string({ search = vim.fn.input("Grep > ") });
-    end)
-    vim.keymap.set('n', '<leader>vh', builtin.help_tags, {})
-  end
+	keys = {
+		{ "<leader>pf", function() require("telescope.builtin").find_files() end, desc = "Buscar arquivos" },
+		{ "<leader>pb", function() require("telescope.builtin").buffers() end, desc = "Buffers" },
+		{ "<C-p>", function() require("telescope.builtin").git_files() end, desc = "Arquivos do git" },
+		{
+			"<leader>ps",
+			function()
+				require("telescope.builtin").grep_string({ search = vim.fn.input("Grep > ") })
+			end,
+			desc = "Grep",
+		},
+		{ "<leader>vh", function() require("telescope.builtin").help_tags() end, desc = "Help tags" },
+		{ "<leader>vk", function() require("telescope.builtin").keymaps() end, desc = "Keymaps" },
+	},
+	config = function()
+		local telescope = require("telescope")
+		telescope.setup({
+			defaults = {
+				file_ignore_patterns = { ".git/", ".cache", "%.o", "%.a", "%.out", "%.class",
+					"%.pdf", "%.mkv", "%.mp4", "%.zip" },
+			},
+		})
+		telescope.load_extension("fzf")
+	end,
 }

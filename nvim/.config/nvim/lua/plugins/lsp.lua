@@ -1,111 +1,79 @@
 return {
-    -- Lsp Support
-    {
-      'neovim/nvim-lspconfig',
-      dependencies = {
-        {'williamboman/mason.nvim'},
-        {'williamboman/mason-lspconfig.nvim'},
-
-        -- Autocompletion
-        {'hrsh7th/nvim-cmp'},
-        {'hrsh7th/cmp-buffer'},
-        {'hrsh7th/cmp-path'},
-        {'saadparwaiz1/cmp_luasnip'},
-        {'hrsh7th/cmp-nvim-lsp'},
-
-				{'L3MON4D3/LuaSnip'},
-				{'rafamadriz/friendly-snippets'},
-			},
-			config = function ()
-				vim.api.nvim_create_autocmd('LspAttach', {
-					group = vim.api.nvim_create_augroup('user_lsp_attach', {clear = true}),
-					callback = function(event)
-						local opts = {buffer = event.buf}
-
-						vim.keymap.set('n', 'gd', function() vim.lsp.buf.definition() end, opts)
-						vim.keymap.set('n', 'K', function() vim.lsp.buf.hover() end, opts)
-						vim.keymap.set('n', '<leader>vws', function() vim.lsp.buf.workspace_symbol() end, opts)
-						vim.keymap.set('n', '<leader>vd', function() vim.diagnostic.open_float() end, opts)
-						vim.keymap.set('n', '[d', function() vim.diagnostic.jump({count=1, float=true}) end, opts)
-						vim.keymap.set('n', ']d', function() vim.diagnostic.jump({count=-1, float=true}) end, opts)
-						vim.keymap.set('n', '<leader>vca', function() vim.lsp.buf.code_action() end, opts)
-						vim.keymap.set('n', '<leader>vrr', function() vim.lsp.buf.references() end, opts)
-						vim.keymap.set('n', '<leader>vrn', function() vim.lsp.buf.rename() end, opts)
-						vim.keymap.set('i', '<C-h>', function() vim.lsp.buf.signature_help() end, opts)
-					end,
-				})
-
-				local lsp_capabilities = require('cmp_nvim_lsp').default_capabilities()
-
-				require('mason').setup({})
-				require('mason-lspconfig').setup({
-					handlers = {
-						function(server_name)
-							require('lspconfig')[server_name].setup({
-								capabilities = lsp_capabilities,
-							})
-						end,
-						lua_ls = function()
-							require('lspconfig').lua_ls.setup({
-								capabilities = lsp_capabilities,
-								settings = {
-									Lua = {
-										runtime = {
-											version = 'LuaJIT'
-										},
-										diagnostics = {
-											globals = {'vim'},
-										},
-										workspace = {
-											library = {
-												vim.env.VIMRUNTIME,
-											}
-										}
-									}
-								}
-							})
-						end,
-					}
-				})
-
-				local cmp = require('cmp')
-				local cmp_select = {behavior = cmp.SelectBehavior.Select}
-
-				-- this is the function that loads the extra snippets to luasnip
-				-- from rafamadriz/friendly-snippets
-				require('luasnip.loaders.from_vscode').lazy_load()
-
-				cmp.setup({
-					sources = {
-						{name = 'path'},
-						{name = 'nvim_lsp'},
-						{name = 'luasnip', keyword_length = 2},
-						{name = 'buffer', keyword_length = 3},
-					},
-					mapping = cmp.mapping.preset.insert({
-						['<C-p>'] = cmp.mapping.select_prev_item(cmp_select),
-						['<C-n>'] = cmp.mapping.select_next_item(cmp_select),
-						['<C-y>'] = cmp.mapping.confirm({ select = true }),
-						['<C-Space>'] = cmp.mapping.complete(),
-					}),
-					snippet = {
-						expand = function(args)
-							require('luasnip').lsp_expand(args.body)
-						end,
-					},
-				})
-			end
+	{
+		"neovim/nvim-lspconfig",
+		event = { "BufReadPre", "BufNewFile" },
+		dependencies = {
+			{ "mason-org/mason.nvim", opts = {} },
+			"mason-org/mason-lspconfig.nvim",
+			"saghen/blink.cmp",
 		},
+		config = function()
+			vim.api.nvim_create_autocmd("LspAttach", {
+				group = vim.api.nvim_create_augroup("user_lsp_attach", { clear = true }),
+				callback = function(event)
+					local function map(mode, lhs, rhs, desc)
+						vim.keymap.set(mode, lhs, rhs, { buffer = event.buf, desc = desc })
+					end
 
-		{
-			"folke/lazydev.nvim",
-			ft = "lua", -- only load on lua files
-			opts = {
-				library = {
-					-- See the configuration section for more details
-					-- Load luvit types when the `vim.uv` word is found
-					{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
+					-- K (hover), [d/]d (diagnósticos), grn, gra, grr, gri e <C-s> já são nativos
+					map("n", "gd", vim.lsp.buf.definition, "Ir para definição")
+					map("n", "<leader>vws", vim.lsp.buf.workspace_symbol, "Símbolos do workspace")
+					map("n", "<leader>vd", vim.diagnostic.open_float, "Diagnóstico da linha")
+					map("n", "<leader>vca", vim.lsp.buf.code_action, "Code action")
+					map("n", "<leader>vrr", vim.lsp.buf.references, "Referências")
+					map("n", "<leader>vrn", vim.lsp.buf.rename, "Renomear símbolo")
+					map("i", "<C-h>", vim.lsp.buf.signature_help, "Assinatura")
+				end,
+			})
+
+			vim.lsp.config("*", {
+				capabilities = require("blink.cmp").get_lsp_capabilities(),
+			})
+
+			vim.lsp.config("lua_ls", {
+				settings = {
+					Lua = {
+						runtime = { version = "LuaJIT" },
+					},
+				},
+			})
+
+			-- Habilita automaticamente (vim.lsp.enable) os servidores instalados pelo mason
+			require("mason-lspconfig").setup()
+		end,
+	},
+
+	{
+		"saghen/blink.cmp",
+		version = "1.*",
+		event = { "InsertEnter", "CmdlineEnter" },
+		dependencies = { "rafamadriz/friendly-snippets" },
+		---@module "blink.cmp"
+		---@type blink.cmp.Config
+		opts = {
+			-- preset default: <C-n>/<C-p> navegar, <C-y> aceitar, <C-space> abrir, <C-e> fechar
+			keymap = { preset = "default" },
+			completion = {
+				documentation = { auto_show = true, auto_show_delay_ms = 300 },
+			},
+			signature = { enabled = true },
+			sources = {
+				default = { "lazydev", "lsp", "path", "snippets", "buffer" },
+				providers = {
+					lazydev = { name = "LazyDev", module = "lazydev.integrations.blink", score_offset = 100 },
 				},
 			},
 		},
-	}
+	},
+
+	{
+		"folke/lazydev.nvim",
+		ft = "lua",
+		opts = {
+			library = {
+				-- Load luvit types when the `vim.uv` word is found
+				{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
+			},
+		},
+	},
+}
