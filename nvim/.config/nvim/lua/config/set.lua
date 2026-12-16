@@ -42,6 +42,6 @@ vim.keymap.set("n", "<leader>u", "<cmd>Undotree<CR>", { desc = "Undotree" })
 vim.api.nvim_create_autocmd("TextYankPost", {
 	group = vim.api.nvim_create_augroup("user_yank_highlight", { clear = true }),
 	callback = function()
-		vim.hl.on_yank()
+		vim.hl.hl_op()
 	end,
 })
